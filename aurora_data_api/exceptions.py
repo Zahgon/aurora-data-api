@@ -49,7 +49,7 @@ class _DatabaseErrorFactory:
         return err_cls
 
     def from_code(self, err_code):
-        return getattr(self, self.err_index(err_code).name)
+        pass
 
 
 class _MySQLErrorFactory(_DatabaseErrorFactory):

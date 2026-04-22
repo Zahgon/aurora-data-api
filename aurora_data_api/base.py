@@ -144,15 +144,7 @@ class BaseAuroraDataAPICursor:
         self._continue_after_timeout = continue_after_timeout
 
     def prepare_param(self, param_name, param_value):
-        if param_value is None:
-            return dict(name=param_name, value=dict(isNull=True))
-        param_data_api_type = self._data_api_type_map.get(type(param_value), "stringValue")
-        param = dict(name=param_name, value={param_data_api_type: param_value})
-        if param_data_api_type == "stringValue" and not isinstance(param_value, str):
-            param["value"][param_data_api_type] = str(param_value)
-        if type(param_value) in self._data_api_type_hint_map:
-            param["typeHint"] = self._data_api_type_hint_map[type(param_value)]
-        return param
+        pass
 
         # if param_data_api_type == "arrayValue" and len(param_value) > 0:
         #     return {
@@ -163,101 +155,34 @@ class BaseAuroraDataAPICursor:
 
     def _set_description(self, column_metadata):
         # see https://www.postgresql.org/docs/9.5/datatype.html
-        self.description = []
-        for column in column_metadata:
-            col_desc = ColumnDescription(
-                name=column["name"], type_code=self._pg_type_map.get(column["typeName"].lower(), str)
-            )
-            self.description.append(col_desc)
+        pass
 
     def _prepare_execute_args(self, operation):
-        execute_args = dict(
-            database=self._dbname, resourceArn=self._aurora_cluster_arn, secretArn=self._secret_arn, sql=operation
-        )
-        if self._transaction_id:
-            execute_args["transactionId"] = self._transaction_id
-        return execute_args
+        pass
 
     def _format_parameter_set(self, parameters):
-        if not isinstance(parameters, Mapping):
-            raise NotSupportedError("Expected a mapping of parameters. Array parameters are not supported.")
-        return [self.prepare_param(k, v) for k, v in parameters.items()]
+        pass
 
     def _get_database_error(self, original_error):
-        error_msg = getattr(original_error, "response", {}).get("Error", {}).get("Message", "")
-        try:
-            res = re.search(r"Error code: (\d+); SQLState: (\d+)$", error_msg)
-            if res:  # MySQL error
-                error_code = int(res.group(1))
-                error_class = MySQLError.from_code(error_code)
-                error = error_class(error_msg)
-                error.response = getattr(original_error, "response", {})
-                return error
-            res = re.search(r"ERROR: .*(?:\n |;) Position: (\d+); SQLState: (\w+)$", error_msg)
-            if res:  # PostgreSQL error
-                error_code = res.group(2)
-                error_class = PostgreSQLError.from_code(error_code)
-                error = error_class(error_msg)
-                error.response = getattr(original_error, "response", {})
-                return error
-        except Exception:
-            pass
-        return DatabaseError(original_error)
+        pass
 
     @property
     def rowcount(self):
-        if self._current_response:
-            if "records" in self._current_response:
-                return len(self._current_response["records"])
-            elif "numberOfRecordsUpdated" in self._current_response:
-                return self._current_response["numberOfRecordsUpdated"]
-        return -1
+        pass
 
     @property
     def lastrowid(self):
         # TODO: this may not make sense if the previous statement is not an INSERT
-        if self._current_response and self._current_response.get("generatedFields"):
-            return self._render_value(self._current_response["generatedFields"][-1])
+        pass
 
     def _page_input(self, iterable, page_size=1000):
-        iterable = iter(iterable)
-        return iter(lambda: list(itertools.islice(iterable, page_size)), [])
+        pass
 
     def _render_response(self, response):
-        if "records" in response:
-            for i, record in enumerate(response["records"]):
-                response["records"][i] = tuple(
-                    self._render_value(value, col_desc=self.description[j] if self.description else None)
-                    for j, value in enumerate(record)
-                )
-        return response
+        pass
 
     def _render_value(self, value, col_desc=None):
-        if value.get("isNull"):
-            return None
-        elif "arrayValue" in value:
-            if "arrayValues" in value["arrayValue"]:
-                return [self._render_value(nested) for nested in value["arrayValue"]["arrayValues"]]
-            else:
-                return list(value["arrayValue"].values())[0]
-        else:
-            scalar_value = list(value.values())[0]
-            if col_desc and col_desc.type_code in self._data_api_type_hint_map:
-                if col_desc.type_code == Decimal:
-                    scalar_value = Decimal(scalar_value)
-                else:
-                    try:
-                        scalar_value = col_desc.type_code.fromisoformat(scalar_value)
-                    except (AttributeError, ValueError):  # fromisoformat not supported on Python < 3.7
-                        if col_desc.type_code == datetime.date:
-                            scalar_value = datetime.datetime.strptime(scalar_value, "%Y-%m-%d").date()
-                        elif col_desc.type_code == datetime.time:
-                            scalar_value = datetime.datetime.strptime(scalar_value, "%H:%M:%S").time()
-                        elif "." in scalar_value:
-                            scalar_value = datetime.datetime.strptime(scalar_value, "%Y-%m-%d %H:%M:%S.%f")
-                        else:
-                            scalar_value = datetime.datetime.strptime(scalar_value, "%Y-%m-%d %H:%M:%S")
-            return scalar_value
+        pass
 
     def setinputsizes(self, sizes):
         pass
